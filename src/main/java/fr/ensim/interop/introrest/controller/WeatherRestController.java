@@ -24,7 +24,7 @@ public class WeatherRestController {
     @Value("${open.weather.api.token}")
     private String apiKey;
 
-    // URL pour la mÃ©tÃ©o du jour (codÃ©e en dur ici)
+    // Météo du jour
     private final String currentUrl = "https://api.openweathermap.org/data/2.5/weather";
 
     @Value("${open.weather.api.url}")
@@ -38,11 +38,10 @@ public class WeatherRestController {
             @RequestParam(defaultValue = "false") boolean forecast
     ) {
         try {
-            // Appel mÃ©tÃ©o du jour
-            String currentWeatherUrl = currentUrl + "?q=" + city + "&appid=" + apiKey + "&units=metric&lang=fr";
+            // Appel météo du jour
+            String currentWeatherUrl = currentUrl + "?q={city}&appid={key}&units=metric&lang=fr";
             Map<String, Object> result = new HashMap<>();
-            Map<?, ?> current = restTemplate.getForObject(currentWeatherUrl, Map.class);
-            System.out.println("RESPONSE CURRENT : " + current); // ⬅️ Ajoute ça
+            Map<?, ?> current = restTemplate.getForObject(currentWeatherUrl, Map.class, city, apiKey);
 
 
             result.put("ville", city);
@@ -55,8 +54,8 @@ public class WeatherRestController {
             result.put("temperature", main != null ? main.get("temp") : null);
 
             if (forecast) {
-                String forecastApiUrl = forecastUrl + "?q=" + city + "&appid=" + apiKey + "&units=metric&lang=fr";
-                Map<?, ?> forecastResponse = restTemplate.getForObject(forecastApiUrl, Map.class);
+                String forecastApiUrl = forecastUrl + "?q={city}&appid={key}&units=metric&lang=fr";
+                Map<?, ?> forecastResponse = restTemplate.getForObject(forecastApiUrl, Map.class, city, apiKey);
                 List<Map<String, Object>> previsions = new ArrayList<>();
 
                 List<?> list = (List<?>) forecastResponse.get("list");
@@ -78,7 +77,7 @@ public class WeatherRestController {
 
             return ResponseEntity.ok(result);
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Erreur meteo : " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Erreur meteo : " + e.getClass().getSimpleName());
         }
     }
 }

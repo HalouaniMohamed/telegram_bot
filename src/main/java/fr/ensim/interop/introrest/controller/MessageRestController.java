@@ -36,7 +36,7 @@ public class MessageRestController {
 			ResponseEntity<String> response = restTemplate.postForEntity(url, body, String.class);
 			return ResponseEntity.ok(response.getBody());
 		} catch (Exception e) {
-			return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Erreur : " + e.getMessage());
+			return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Erreur : " + e.getClass().getSimpleName());
 		}
 	}
 

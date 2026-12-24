@@ -20,25 +20,6 @@ public class JokeRestController {
         jokes.put(currentId, new Joke(currentId++, "IA", "Pourquoi l’IA ne fait jamais de pause ? Parce qu’elle a trop de processus en cours.", 5));
     }
 
-    @GetMapping
-    public String getJoke(@RequestParam(required = false) Integer id,
-                          @RequestParam(required = false) String titre,
-                          @RequestParam(required = false, name = "rate") String rateFilter) {
-        List<Joke> list = new ArrayList<>(jokes.values());
-        if (id != null) return jokes.getOrDefault(id, new Joke(0, "", "Pas de blague trouvée.", 0)).getFormatted();
-        if (titre != null) return list.stream().filter(j -> j.getTitre().equalsIgnoreCase(titre)).findFirst().map(Joke::getFormatted).orElse("Aucune blague avec ce titre.");
-        if (rateFilter != null) {
-            try {
-                char op = rateFilter.charAt(0);
-                int val = Integer.parseInt(rateFilter.substring(1));
-                return list.stream()
-                        .filter(j -> (op == '<' && j.getNote() < val) || (op == '>' && j.getNote() > val))
-                        .findAny().map(Joke::getFormatted).orElse("Aucune blague ne correspond.");
-            } catch (Exception ignored) {}
-        }
-        return list.get(new Random().nextInt(list.size())).getFormatted();
-    }
-
     @PostMapping
     public String addJoke(@RequestBody Joke joke) {
         joke.setId(currentId);
@@ -57,6 +38,7 @@ public class JokeRestController {
     public String deleteJoke(@PathVariable int id) {
         return jokes.remove(id) != null ? "Blague supprimée." : "Blague introuvable.";
     }
+
     @GetMapping(produces = "application/json")
     public Joke getJokeAsObject(@RequestParam(required = false) Integer id,
                                 @RequestParam(required = false) String titre,

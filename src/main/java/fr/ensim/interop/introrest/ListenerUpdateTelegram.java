@@ -5,6 +5,7 @@ import fr.ensim.interop.introrest.model.telegram.ApiResponseUpdateTelegram;
 import fr.ensim.interop.introrest.model.telegram.Message;
 import fr.ensim.interop.introrest.model.telegram.Update;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
@@ -12,6 +13,7 @@ import javax.annotation.PostConstruct;
 import java.util.*;
 
 @Component
+@ConditionalOnProperty("telegram.polling.enabled")
 public class ListenerUpdateTelegram {
 
 	@Value("${telegram.api.url}")
@@ -19,6 +21,9 @@ public class ListenerUpdateTelegram {
 
 	@Value("${telegram.token}")
 	private String botToken;
+
+	@Value("${api.token}")
+	private String apiToken;
 
 	private final Map<String, String> chatStates = new HashMap<>();
 	private final RestTemplate restTemplate = new RestTemplate();
@@ -31,6 +36,14 @@ public class ListenerUpdateTelegram {
 
 	@PostConstruct
 	public void startPolling() {
+		// The bot calls its own REST API, which needs the API token.
+		restTemplate.getInterceptors().add((request, body, execution) -> {
+			if ("localhost".equals(request.getURI().getHost())) {
+				request.getHeaders().setBearerAuth(apiToken);
+			}
+			return execution.execute(request, body);
+		});
+
 		Timer timer = new Timer();
 		timer.schedule(new TimerTask() {
 			@Override
@@ -44,6 +57,11 @@ public class ListenerUpdateTelegram {
 					if (response != null && response.getResult() != null) {
 						for (Update update : response.getResult()) {
 							Message message = update.getMessage();
+							if (message == null) {
+								// Edited messages and other events have no "message" field.
+								lastUpdateId = update.getUpdateId();
+								continue;
+							}
 							String text = message.getText();
 							String chatId = String.valueOf(message.getChat().getId());
 
@@ -51,7 +69,7 @@ public class ListenerUpdateTelegram {
 								String lower = text.toLowerCase();
 
 								if (chatStates.containsKey(chatId) && chatStates.get(chatId).equals("awaiting_movie_genre")) {
-									String movieResult = restTemplate.getForObject("http://localhost:9090/omdb?genre=" + text, String.class);
+									String movieResult = restTemplate.getForObject("http://localhost:9090/omdb?genre={genre}", String.class, text);
 									sendMessage(baseUrl, chatId, movieResult);
 									chatStates.remove(chatId);
 									lastUpdateId = update.getUpdateId();
@@ -250,15 +268,16 @@ public class ListenerUpdateTelegram {
 						}
 					}
 				} catch (Exception e) {
-					System.err.println("Erreur pendant le polling Telegram : " + e.getMessage());
+					// The message of the exception can contain the URL, and so the token.
+					System.err.println("Erreur pendant le polling Telegram : " + e.getClass().getSimpleName());
 				}
 			}
 		}, 0, 3000);
 	}
 
 	private void sendMessage(String baseUrl, String chatId, String text) {
-		String url = baseUrl + "/sendMessage?chat_id=" + chatId + "&text=" + text;
-		restTemplate.getForObject(url, String.class);
+		String url = baseUrl + "/sendMessage?chat_id={chatId}&text={text}";
+		restTemplate.getForObject(url, String.class, chatId, text);
 	}
 
 	private String capitalize(String s) {

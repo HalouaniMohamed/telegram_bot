@@ -25,8 +25,8 @@ public class OmdbRestController {
 
         try {
             for (int i = 1; i <= 3 && found < 3; i++) {
-                String url = omdbApiUrl + "?apikey=" + omdbApiKey + "&s=" + genre + "&page=" + i;
-                JSONObject json = new JSONObject(restTemplate.getForObject(url, String.class));
+                String url = omdbApiUrl + "?apikey={key}&s={genre}&page={page}";
+                JSONObject json = new JSONObject(restTemplate.getForObject(url, String.class, omdbApiKey, genre, i));
 
                 if (!json.has("Search")) continue;
                 JSONArray movies = json.getJSONArray("Search");

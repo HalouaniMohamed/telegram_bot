@@ -15,3 +15,10 @@ jobs:
       - uses: actions/checkout@v4
       # The Dockerfile runs the Maven tests, so a failed test stops the build here.
       - run: docker build -t app .
+      # The tests do not start the real image. This step does, with fake secrets and no polling.
+      - name: Start the container and wait until it is healthy
+        run: |
+          docker run -d --name bot -e TELEGRAM_POLLING_ENABLED=false \
+            -e TELEGRAM_TOKEN=x -e OPENWEATHER_API_KEY=x -e OMDB_API_KEY=x -e API_TOKEN=x app
+          timeout 90 sh -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" bot)" = healthy ]; do sleep 2; done' \
+            || { docker logs bot; exit 1; }

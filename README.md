@@ -73,4 +73,4 @@ CI runs the tests, builds the image, starts the container and waits until it is 
 
 ## Credits
 
-Written by Mohamed Halouani and Abir Kharmachi for a course at ENSIM (Le Mans), 2025. Reworked in December 2026 with the help of Claude.
+Written by Mohamed Halouani and Abir Kharmachi for a course at ENSIM (Le Mans), 2025. Reworked in December 2026.
